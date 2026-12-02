@@ -48,7 +48,9 @@ public sealed partial class SystemService(
         var name = Setting("BRAND_NAME") is { Length: > 0 } n ? n : DefaultName;
         return new BrandingDto(name, Setting("BRAND_SUBTITLE") is { Length: > 0 } s ? s : DefaultSubtitle,
             Setting("BRAND_TITLE") is { Length: > 0 } t ? t : name, File("BRAND_LOGO"), File("BRAND_PARTNER_LOGO"), File("BRAND_FAVICON"),
-            Color("BRAND_COLOR"), Color("BRAND_NAV_COLOR"));
+            Color("BRAND_COLOR"), Color("BRAND_NAV_COLOR"),
+            // Guided tour: "auto" starts by itself the first time, "manual" only from the Guide button, "off" hides it.
+            Setting("PULSEDASH_TOUR").ToLowerInvariant() is "manual" or "off" ? Setting("PULSEDASH_TOUR").ToLowerInvariant() : "auto");
     }
 
     // Suggestions only: if the account cannot list databases, the editor just shows none.

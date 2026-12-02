@@ -24,3 +24,6 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+docs/raw/
+docs/node_modules/
+docs/package*.json

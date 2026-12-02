@@ -9,6 +9,8 @@ import { UiItemPickerComponent, PickerItem } from './shared/ui-item-picker.compo
 import { UiMetricCardComponent, MetricGroup } from './shared/ui-metric-card.component';
 import { UiTableCardComponent, aggregateName as tableAggregateName, aggregateLabel as tableAggregateLabel } from './shared/ui-table-card.component';
 import { UiHelpComponent } from './shared/ui-help.component';
+import { UiTourComponent, TourStep } from './shared/ui-tour.component';
+import { newId } from './shared/new-id';
 import { I18nService, Lang } from './i18n/i18n.service';
 import { TranslatePipe } from './i18n/translate.pipe';
 
@@ -74,11 +76,11 @@ function mongoQueryFrom(form:MongoForm): string {
   return JSON.stringify(spec);
 }
 // White label: name, logos and colors come from the server (BRAND_* settings).
-type Branding = { name: string; subtitle: string; title: string; logo: string; partnerLogo: string; favicon: string; color: string; navColor: string };
+type Branding = { name: string; subtitle: string; title: string; logo: string; partnerLogo: string; favicon: string; color: string; navColor: string; tour: 'auto'|'manual'|'off' };
 type Dialog = {kind:'name'|'confirm';title:string;message:string;value:string;acceptLabel:string;action:(value:string)=>void};
 
 @Component({
-  imports: [CommonModule, FormsModule, UiDialogComponent, UiToastComponent, UiItemPickerComponent, UiMetricCardComponent, UiTableCardComponent, UiHelpComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, UiDialogComponent, UiToastComponent, UiItemPickerComponent, UiMetricCardComponent, UiTableCardComponent, UiHelpComponent, UiTourComponent, TranslatePipe],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -88,7 +90,7 @@ export class App implements OnInit, OnDestroy {
   boards: Board[] = [];
   board: Board|null = null;
   initialLoading = true;
-  brand: Branding = { name: 'PulseDash', subtitle: 'Reportes e indicadores de tu operación', title: '', logo: '', partnerLogo: '', favicon: '', color: '', navColor: '' };
+  brand: Branding = { name: 'PulseDash', subtitle: 'Reportes e indicadores de tu operación', title: '', logo: '', partnerLogo: '', favicon: '', color: '', navColor: '', tour: 'auto' };
   customizing = false;
   summariesByReport: Record<number,Summary[]> = {};
   selected: Report|null = null;
@@ -136,6 +138,55 @@ export class App implements OnInit, OnDestroy {
     this.applyTheme();
     this.cdr.detectChanges();
   }
+  // Guided tours: one for the board, one for the report editor. Each starts by itself the first time and can be reopened
+  // from its "Guía" button. Texts are Spanish keys translated by the dictionaries.
+  tourOpen = false;
+  tourSteps: TourStep[] = [];
+  private tourKind: 'board'|'editor' = 'board';
+  private tourWasCustomizing = false;
+  private setCustomizing(value: boolean) { this.customizing = value; this.cdr.detectChanges(); }
+  readonly boardTour: TourStep[] = [
+    { title: 'Bienvenido a PulseDash', text: 'Este recorrido te muestra cómo leer el tablero y cómo armar tus propios reportes e indicadores. Podés salir cuando quieras y volver a verlo con el botón Guía.' },
+    { selector: '.board-tabs', title: 'Tableros', text: 'Cada solapa es un tablero. Un tablero junta reportes de distintos orígenes, y el mismo reporte puede estar en varios tableros con indicadores distintos.' },
+    { selector: '.report-section .heading', title: 'Reportes y fotos', text: 'Un reporte ejecuta una consulta sobre SQL Server, MongoDB o la combinación de ambos y guarda el resultado como una foto. Acá ves cuándo se tomó, cuántas filas tiene, de qué origen viene y cuánto tardó.' },
+    { selector: '.report-section .heading button.primary', title: 'Actualizar la foto', text: 'Actualizar foto vuelve a ejecutar la consulta y reemplaza los datos. Ver muestra las filas y la configuración. Los reportes programados se actualizan solos.' },
+    { selector: 'ui-metric-card', title: 'Indicadores', text: 'Un indicador resume la foto: cuenta, suma o promedia un campo, con filtros y agrupación. Las barras comparan los grupos entre sí.' },
+    { selector: 'ui-table-card', title: 'Tablas agrupadas', text: 'La tabla agrupa filas como un GROUP BY y calcula totales por grupo. Filtrá con los desplegables, ordená con un clic en los encabezados, abrí un grupo para ver el detalle y exportá a Excel.' },
+    { selector: '.add-card', title: 'Agregar un indicador', text: 'Creá un indicador nuevo sobre este reporte: elegís el tipo, el cálculo, los filtros y ves el resultado en vivo antes de guardarlo.' },
+    { selector: '.header-actions .icon-btn', title: 'Refrescar y Automático', text: 'Refrescar trae las fotos más recientes sin consultar las bases. Automático lo repite cada cinco segundos mientras la pantalla está abierta.' },
+    { selector: '.lang', title: 'Idioma y tema', text: 'Elegí español, inglés, portugués, francés o alemán. El botón de al lado alterna el tema automático, claro u oscuro.' },
+    { selector: '[data-tour="customize"]', title: 'Personalizar', text: 'Personalizar activa el modo edición: agregás solapas y reportes, los reordenás, editás o quitás. En ese modo aparece una ayuda (?) junto a cada control.' },
+    { selector: '.board-add', before: () => this.setCustomizing(true), title: 'Crear un reporte', text: 'Desde acá creás un reporte nuevo (SQL Server, MongoDB o combinado) o sumás uno que ya existe en otro tablero.' },
+    { selector: '.edit-bar', before: () => this.setCustomizing(true), title: 'Modo edición', text: 'Renombrá o eliminá el tablero desde esta barra. Los cambios se guardan al momento; al terminar, usá Terminar edición.' },
+    { before: () => this.setCustomizing(this.tourWasCustomizing), title: '¡Listo!', text: 'Para ver cómo se arma un reporte, abrí uno con Ver o Editar: el editor tiene su propia guía. Podés repetir este recorrido cuando quieras con el botón Guía.' },
+  ];
+  readonly editorTour: TourStep[] = [
+    { selector: '.drawer-head', title: 'Editor de reportes', text: 'Acá se define qué consulta ejecuta el reporte, cada cuánto se actualiza y qué indicadores muestra.' },
+    { selector: '[data-tour="source"]', title: 'Origen de datos', text: 'Elegí SQL Server, MongoDB o Combinado. Las consultas corren siempre con cuentas de solo lectura: el dashboard no puede modificar las bases.' },
+    { selector: '.drawer .join-top | .drawer .mongo-query | .drawer-body > label > textarea', title: 'La consulta', text: 'SQL Server: un SELECT o un lote completo, incluso EXEC de un procedimiento. MongoDB: colección y filtro o pipeline, con la sintaxis de Compass. Combinado: dos lados y los campos que los unen, como un JOIN.' },
+    { selector: '[data-tour="run"]', title: 'Probar la consulta', text: 'Ejecutá la consulta para ver las filas antes de guardar. En un reporte nuevo, Vista previa no guarda nada; en uno existente, Ejecutar actualiza la foto.' },
+    { selector: '.drawer .schedule', title: 'Ejecución automática', text: 'Elegí si la foto se actualiza sola: cada pocos minutos, cada algunas horas o con una expresión cron.' },
+    { selector: '[data-tour="cards"]', title: 'Indicadores del reporte', text: 'Agregá indicadores o tablas: elegí el cálculo, el campo, los filtros (Y/O) y la agrupación. Debajo de cada uno ves el resultado en vivo con los datos de la foto.' },
+    { selector: '[data-tour="save"]', title: 'Guardar', text: 'Guardá para aplicar los cambios: el editor se cierra y el tablero se recarga con los indicadores nuevos.' },
+  ];
+  startTour(kind: 'board'|'editor' = 'board') {
+    this.tourKind = kind;
+    this.tourWasCustomizing = this.customizing;
+    // Read-only view has no run or save buttons: those steps are left out.
+    this.tourSteps = kind === 'board' ? this.boardTour
+      : this.editorTour.filter(s => this.editorMode !== 'view' || !/data-tour="(run|save)"/.test(s.selector || ''));
+    this.tourOpen = true;
+    this.cdr.detectChanges();
+  }
+  closeTour() {
+    this.tourOpen = false;
+    if (this.tourKind === 'board') this.customizing = this.tourWasCustomizing;
+    try { localStorage.setItem(`pulsedash.tour.${this.tourKind}`, 'done'); } catch { /* shown again next time */ }
+    this.cdr.detectChanges();
+  }
+  private tourSeen(kind: 'board'|'editor') { try { return localStorage.getItem(`pulsedash.tour.${kind}`) === 'done'; } catch { return true; } }
+  // Waits a moment so the branding (which carries the installation's tour mode) has arrived.
+  private maybeStartTour(kind: 'board'|'editor') { if (!this.tourSeen(kind)) setTimeout(() => { if (this.brand.tour === 'auto' && !this.tourOpen && !this.tourSeen(kind)) this.startTour(kind); }, 800); }
   // A tab opened before a deploy keeps running the old bundle. Compare it with the server's bundle and reload when outdated:
   // right away if nothing is being edited, otherwise after warning once so unsaved changes are not lost.
   private readonly loadedBuild = document.querySelector('script[src*="main-"]')?.getAttribute('src')?.split('/').pop() || '';
@@ -164,7 +215,7 @@ export class App implements OnInit, OnDestroy {
     }, error: () => {} });
   }
   ngOnInit() { this.applyTheme(); this.loadBranding(); this.initialize(); this.checkVersion(); window.addEventListener('focus',this.onWindowFocus); this.versionTimer=setInterval(()=>this.checkVersion(),60000); }
-  initialize() {this.initialLoading=true;this.error='';forkJoin({config:this.http.get('/api/config'),reports:this.http.get<Report[]>('/api/reports'),boards:this.http.get<Board[]>('/api/boards')}).subscribe({next:data=>{this.config=data.config;this.reports=data.reports;this.boards=data.boards;this.board=data.boards.find(b=>b.id===this.board?.id)||data.boards[0]||null;this.initialLoading=false;this.cdr.detectChanges();this.loadBoardSummaries();},error:e=>{this.initialLoading=false;this.fail(e);this.cdr.detectChanges()}});}
+  initialize() {this.initialLoading=true;this.error='';forkJoin({config:this.http.get('/api/config'),reports:this.http.get<Report[]>('/api/reports'),boards:this.http.get<Board[]>('/api/boards')}).subscribe({next:data=>{this.config=data.config;this.reports=data.reports;this.boards=data.boards;this.board=data.boards.find(b=>b.id===this.board?.id)||data.boards[0]||null;this.initialLoading=false;this.cdr.detectChanges();this.loadBoardSummaries();if(this.boardReports().length)this.maybeStartTour('board');},error:e=>{this.initialLoading=false;this.fail(e);this.cdr.detectChanges()}});}
   ngOnDestroy() { this.langSubscription.unsubscribe(); window.removeEventListener('focus',this.onWindowFocus); if(this.versionTimer)clearInterval(this.versionTimer); this.autoRefreshSubscription?.unsubscribe(); this.stopExecutionTimer(); }
   notify(kind:'success'|'warning'|'error',message:string){this.toast={kind,message};this.cdr.detectChanges();if(this.toastTimer)clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>{this.toast=null;this.cdr.detectChanges();},6000);}
   acceptDialog(){const dialog=this.dialog;if(!dialog)return;const value=dialog.value.trim();if(dialog.kind==='name'&&!value){this.notify('warning',this.i18n.t('Ingresá un nombre.'));return;}this.dialog=null;dialog.action(value);}
@@ -186,14 +237,14 @@ export class App implements OnInit, OnDestroy {
   attachReport(reportId:number,cards:Card[]=[],openEditor=false){if(!this.board)return;this.http.post<Board>(`/api/boards/${this.board.id}/reports`,{reportId,cards}).subscribe({next:b=>{this.board=b;this.boards=this.boards.map(x=>x.id===b.id?b:x);this.loadBoardSummaries();this.notify('success',this.i18n.t('Reporte añadido al tablero.'));if(openEditor)this.editReport(reportId);},error:e=>this.fail(e)});}
   removeFromBoard(reportId:number){if(!this.board)return;const boardId=this.board.id;this.dialog={kind:'confirm',title:this.i18n.t('Quitar reporte'),message:this.i18n.t('¿Quitar este reporte del tablero? Su consulta y su foto se conservan.'),value:'',acceptLabel:this.i18n.t('Quitar reporte'),action:()=>this.http.delete<Board>(`/api/boards/${boardId}/reports/${reportId}`).subscribe({next:b=>{this.board=b;this.boards=this.boards.map(x=>x.id===b.id?b:x);this.notify('success',this.i18n.t('Reporte quitado del tablero.'));},error:e=>this.fail(e)})};}
   moveReport(reportId:number,direction:number){if(!this.board)return;const links=[...this.board.reports].sort((a,b)=>a.position-b.position);const index=links.findIndex(x=>x.reportId===reportId),other=links[index+direction];if(!other)return;const current=links[index];this.http.put<Board>(`/api/boards/${this.board.id}/reports/${reportId}`,{position:other.position}).subscribe({next:()=>{this.http.put<Board>(`/api/boards/${this.board!.id}/reports/${other.reportId}`,{position:current.position}).subscribe({next:b=>{this.board=b;this.boards=this.boards.map(x=>x.id===b.id?b:x);},error:e=>this.fail(e)});},error:e=>this.fail(e)});}
-  editReport(reportId:number,mode:'view'|'edit'='edit'){this.checkVersion(true);const report=this.reports.find(r=>r.id===reportId),link=this.board?.reports.find(x=>x.reportId===reportId);if(!report||!link)return;this.selected={...report,cards:structuredClone(link.cards)};this.editorMode=mode;this.cronExpression=report.schedule.startsWith('cron:')?report.schedule.slice(5):'';this.settingsOpen=true;this.error='';this.sourceDrafts={};if(report.source==='mongo')this.openMongoEditor();else if(report.source==='join')this.openJoinEditor();else this.loadSqlDatabases();this.loadPage(1);this.cardPreviews={};this.refreshCardPreview(0);}
+  editReport(reportId:number,mode:'view'|'edit'='edit'){this.checkVersion(true);const report=this.reports.find(r=>r.id===reportId),link=this.board?.reports.find(x=>x.reportId===reportId);if(!report||!link)return;this.selected={...report,cards:structuredClone(link.cards)};this.editorMode=mode;this.cronExpression=report.schedule.startsWith('cron:')?report.schedule.slice(5):'';this.settingsOpen=true;this.error='';this.sourceDrafts={};if(report.source==='mongo')this.openMongoEditor();else if(report.source==='join')this.openJoinEditor();else this.loadSqlDatabases();this.loadPage(1);this.cardPreviews={};this.refreshCardPreview(0);this.maybeStartTour('editor');}
   closeEditor(){this.cardPreviews={};this.settingsOpen=false;this.selected=null;this.previewToken='';this.previewQuery='';this.error='';}
   executeFromBoard(reportId:number){this.editReport(reportId);this.settingsOpen=false;this.execute();}
   select(report: Report) { this.selected=report; this.cronExpression=report.schedule.startsWith('cron:')?report.schedule.slice(5):''; this.error='';this.loadPage(1);this.loadSummary(); }
   scheduleChoice() { return this.selected?.schedule.startsWith('cron:')?'cron':this.selected?.schedule || 'off'; }
   changeSchedule(choice:string) { if(this.selected)this.selected.schedule=choice==='cron'?'cron:'+this.cronExpression:choice; }
   updateCron() { if(this.selected)this.selected.schedule='cron:'+this.cronExpression; }
-  addReport() {if(!this.board)return;this.checkVersion(true);this.editorMode='create';this.selected={id:0,name:this.i18n.t('Nuevo reporte'),source:this.config.configured||!this.config.mongoConfigured?'sql':'mongo',sqlDatabase:null,query:'',cards:[],refreshedAt:null,rowCount:0,queryDurationMs:null,totalDurationMs:null,schedule:'off',scheduleError:null,nextRunAt:null};this.previewToken='';this.previewQuery='';this.page={rows:[],page:1,pageSize:50,total:0};this.settingsOpen=true;this.error='';this.sourceDrafts={};if(this.selected.source==='mongo')this.openMongoEditor();else this.loadSqlDatabases();}
+  addReport() {if(!this.board)return;this.checkVersion(true);this.editorMode='create';this.selected={id:0,name:this.i18n.t('Nuevo reporte'),source:this.config.configured||!this.config.mongoConfigured?'sql':'mongo',sqlDatabase:null,query:'',cards:[],refreshedAt:null,rowCount:0,queryDurationMs:null,totalDurationMs:null,schedule:'off',scheduleError:null,nextRunAt:null};this.previewToken='';this.previewQuery='';this.page={rows:[],page:1,pageSize:50,total:0};this.settingsOpen=true;this.error='';this.sourceDrafts={};if(this.selected.source==='mongo')this.openMongoEditor();else this.loadSqlDatabases();this.maybeStartTour('editor');}
   previewDraft(){if(!this.selected||this.editorMode!=='create'||this.busy)return;const query=this.selected.query,source=this.selected.source,key=this.draftKey();this.busy=true;this.executing=true;this.previewOpen=true;this.error='';this.notice='';this.previewToken='';this.startExecutionTimer();this.http.post<{token:string;rowCount:number;queryDurationMs:number;totalDurationMs:number;joinInfo?:{baseRows:number;lookupRows:number;matched:number;unmatched:number;duplicatedKeys:number}|null}>('/api/preview',{query,source,sqlDatabase:source==='sql'?(this.selected.sqlDatabase||null):null}).subscribe({next:result=>{this.busy=false;this.executing=false;this.stopExecutionTimer();this.previewToken=result.token;this.previewQuery=key;this.selected!.rowCount=result.rowCount;this.selected!.queryDurationMs=result.queryDurationMs;this.selected!.totalDurationMs=result.totalDurationMs;const n=(v:number)=>this.i18n.num(v);this.notice=this.i18n.t('Vista previa lista: {rows} filas. {source} {query} s; total {total} s.',{rows:n(result.rowCount),source:this.sourceLabel(source),query:this.seconds(result.queryDurationMs),total:this.seconds(result.totalDurationMs)})+(result.joinInfo?' '+this.i18n.t('Unión: {matched} de {base} filas del base encontraron pareja',{matched:n(result.joinInfo.matched),base:n(result.joinInfo.baseRows)})+(result.joinInfo.unmatched?this.i18n.t(', {n} sin pareja',{n:n(result.joinInfo.unmatched)}):"")+(result.joinInfo.duplicatedKeys?this.i18n.t('; {n} claves aparecen repetidas en el reporte de búsqueda y multiplican filas',{n:n(result.joinInfo.duplicatedKeys)}):"")+'.':"");this.notify('success',this.notice);this.loadPage(1);this.refreshCardPreview(0);},error:e=>this.fail(e)});}
   save(close=false) {
     if(!this.selected||!this.board||this.editorMode==='view')return;
@@ -392,7 +443,7 @@ export class App implements OnInit, OnDestroy {
   loadSummary() {if(!this.selected||!this.board)return;this.loadSummaryFor(this.selected.id);}
   loadSummaryFor(id:number){if(!this.board)return;this.http.get<Summary[]>(`/api/reports/${id}/summary?boardId=${this.board.id}`).subscribe({next:s=>{this.summariesByReport[id]=s;this.cdr.detectChanges();},error:e=>this.fail(e)});}
   loadBoardSummaries(){for(const link of this.board?.reports||[])if(this.reports.some(r=>r.id===link.reportId))this.loadSummaryFor(link.reportId);}
-  addCard(reportId?:number) {if(reportId&&(!this.selected||this.selected.id!==reportId))this.editReport(reportId);if(!this.selected)return;this.selected.cards.push({id:crypto.randomUUID(),title:this.i18n.t('Nuevo indicador'),type:'metric',operation:'count',valueField:'',filterField:'',filterValue:'',groupField:'',minCount:0,filters:[]});this.settingsOpen=true;this.refreshCardPreview(0);}
+  addCard(reportId?:number) {if(reportId&&(!this.selected||this.selected.id!==reportId))this.editReport(reportId);if(!this.selected)return;this.selected.cards.push({id:newId(),title:this.i18n.t('Nuevo indicador'),type:'metric',operation:'count',valueField:'',filterField:'',filterValue:'',groupField:'',minCount:0,filters:[]});this.settingsOpen=true;this.refreshCardPreview(0);}
   // Table chart helpers.
   readonly aggregateOps: {value:AggregateOp;label:string}[] = [{value:'count',label:'Cantidad'},{value:'countDistinct',label:'Cantidad de distintos'},{value:'sum',label:'Suma'},{value:'avg',label:'Promedio'},{value:'min',label:'Mínimo'},{value:'max',label:'Máximo'}];
   setCardType(card:Card,type:'metric'|'table') {

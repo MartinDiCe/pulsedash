@@ -4,6 +4,10 @@
 
 PulseDash convierte consultas de solo lectura (T-SQL, búsquedas y agregaciones de MongoDB, o la combinación de ambas) en tableros con indicadores, gráficos de barras y tablas agrupadas. Cada reporte guarda **una foto vigente** de su resultado: los tableros se leen al instante, sin volver a consultar las bases de origen, y las fotos se actualizan a pedido o con una programación (intervalos o cron).
 
+![Armado de un indicador en PulseDash](docs/pulsedash-indicador.gif)
+
+▶ **[Ver el recorrido completo en video (2 min)](docs/pulsedash-demo.mp4)**: guía del tablero, editor de reportes, armado de un indicador y el resultado en el tablero.
+
 ## ¿Para qué sirve?
 
 - Dar visibilidad a datos operativos sin tocar las bases de origen ni darle a nadie acceso de escritura.
@@ -108,6 +112,10 @@ Toda la configuración vive en `.env` (ver `.env.example`, comentado). Lo princi
 | `BRAND_NAME` / `BRAND_SUBTITLE` / `BRAND_TITLE` | Nombre, subtítulo y título de la pestaña |
 | `BRAND_LOGO` / `BRAND_PARTNER_LOGO` / `BRAND_FAVICON` | Archivos dentro de `branding/` |
 | `BRAND_COLOR` / `BRAND_NAV_COLOR` | Color principal y secundario en hexadecimal; los demás tonos se derivan, también en el tema oscuro |
+
+### Guía para usuarios
+
+La primera vez que alguien abre el tablero, y la primera vez que abre el editor de reportes, aparece una guía paso a paso que resalta cada parte y explica para qué sirve. Se puede saltar en cualquier momento, no vuelve a aparecer sola y se repite con el botón **Guía**. Por instalación, `PULSEDASH_TOUR` en `.env` elige `auto` (por defecto), `manual` (solo con el botón) u `off` (sin guía).
 
 Sin estas variables se usa la marca neutra PulseDash. Los cambios se aplican con `docker compose up -d --force-recreate backend`.
 

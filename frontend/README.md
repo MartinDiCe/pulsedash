@@ -50,6 +50,12 @@ El texto en español es la clave de traducción:
 
 En código: `this.i18n.t('Texto en español', { param: valor })`. Al agregar un texto, sumar su traducción a los cuatro diccionarios.
 
+## Guía para usuarios
+
+`shared/ui-tour.component.ts` es un recorrido guiado propio (sin librerías): oscurece la página, resalta cada elemento y lo explica en un globo con Anterior, Siguiente y Saltar (también con ← → y Esc). Hay dos recorridos definidos en `app.ts`: `boardTour` (tablero) y `editorTour` (editor de reportes). Cada paso indica un selector CSS (o `data-tour="…"` en la plantilla), un título y un texto en español que se traduce con los diccionarios.
+
+Cada guía se abre sola la primera vez y queda marcada en el navegador (`pulsedash.tour.board` y `pulsedash.tour.editor`); el botón **Guía** la repite. `PULSEDASH_TOUR` en el backend (`auto`, `manual`, `off`) define el comportamiento por instalación.
+
 ## Tema y marca blanca
 
 - **Tema:** el botón de la barra alterna automático → claro → oscuro. En automático sigue al sistema operativo.
