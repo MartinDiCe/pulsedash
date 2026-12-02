@@ -1,0 +1,5 @@
+[
+  {"id":"demo-sql-1","title":"Clientes por segmento","operation":"count","valueField":"CustomerID","filterField":"","filterValue":"","groupField":"Segmento","minCount":0,"filters":[]},
+  {"id":"demo-sql-2","title":"Crédito de clientes activos por país","operation":"sum","valueField":"LimiteCredito","filterField":"","filterValue":"","groupField":"Pais","minCount":0,
+   "filters":[{"join":"and","field":"Activo","type":"boolean","comparison":"eq","value":"true"}]}
+]

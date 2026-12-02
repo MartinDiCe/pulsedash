@@ -1,0 +1,8 @@
+[
+  {"id":"demo-join-1","title":"Pedidos sin cliente en SQL","operation":"count","valueField":"OrderCode","filterField":"","filterValue":"","groupField":"CustomerID","minCount":0,
+   "filters":[{"join":"and","field":"Cliente","type":"auto","comparison":"notExists","value":""}]},
+  {"id":"demo-join-2","title":"Pedidos por segmento y estado","type":"table","operation":"count","valueField":"","filterField":"","filterValue":"","groupField":"","minCount":0,"filters":[],
+   "columns":["OrderCode","Cliente","Channel","OrderDate","Total"],"groupBy":["Segmento","Status"],
+   "aggregates":[{"field":"","op":"count","label":""},{"field":"Total","op":"sum","label":""}],
+   "filterFields":["Segmento","Status","Pais"],"expand":"none","sortDir":"asc","rowLimit":20}
+]

@@ -1,0 +1,55 @@
+# PulseDash demo: adds a sample source database (in the same SQL Server as the store), a MongoDB with sample orders and
+# a seeder that builds a board with SQL, MongoDB and combined reports. Start it with demo/start.sh or demo/start.ps1,
+# which generate demo/.env with random passwords (never committed) and run this file on top of compose.yaml.
+services:
+  # Creates the PulseDemo database, dbo.Parameter with the connections JSON and the bootstrap/reader logins.
+  demo-sql-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      store:
+        condition: service_healthy
+    environment:
+      STORE_SA_PASSWORD: ${STORE_SA_PASSWORD}
+      BOOT_PASSWORD: ${DB_PASSWORD}
+      READER_PASSWORD: ${DEMO_READER_PASSWORD}
+      MONGO_READER_PASSWORD: ${DEMO_MONGO_READER_PASSWORD}
+    volumes:
+      - ./demo/sql:/demo:ro
+    entrypoint: ["/bin/sh", "-c", "/opt/mssql-tools18/bin/sqlcmd -C -S store -U sa -P \"$$STORE_SA_PASSWORD\" -b -i /demo/init.sql -v BOOT_PASSWORD=\"$$BOOT_PASSWORD\" READER_PASSWORD=\"$$READER_PASSWORD\" MONGO_READER_PASSWORD=\"$$MONGO_READER_PASSWORD\""]
+    restart: "no"
+
+  demo-mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${DEMO_MONGO_ROOT_PASSWORD}
+      MONGO_READER_PASSWORD: ${DEMO_MONGO_READER_PASSWORD}
+    volumes:
+      - ./demo/mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
+      - demo-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    depends_on:
+      demo-sql-init:
+        condition: service_completed_successfully
+      demo-mongo:
+        condition: service_healthy
+
+  # Creates the demo reports and board through the API, once.
+  demo-seed:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      - backend
+    volumes:
+      - ./demo/seed:/seed:ro
+    entrypoint: ["sh", "/seed/seed.sh"]
+    restart: "no"
+
+volumes:
+  demo-mongo-data:

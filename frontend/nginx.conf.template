@@ -1,0 +1,16 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  client_max_body_size 1m;
+  proxy_http_version 1.1;
+
+  # API, logos and API documentation are served by the backend.
+  location /api/      { proxy_pass ${API_URL}; proxy_read_timeout 120s; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
+  location /branding/ { proxy_pass ${API_URL}; }
+  location /swagger   { proxy_pass ${API_URL}; }
+
+  # Hashed bundles never change; index.html is never cached so an open tab notices a new deploy.
+  location ~* "-[A-Z0-9]{8}\.(js|css)$" { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri =404; }
+  location = /index.html { add_header Cache-Control "no-store"; }
+  location / { try_files $uri $uri/ /index.html; add_header Cache-Control "no-cache"; }
+}

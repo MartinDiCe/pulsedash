@@ -1,0 +1,6 @@
+{
+  "source": "mongo",
+  "sqlDatabase": null,
+  "query": "{\"collection\":\"orders\",\"filter\":\"{Status: {$ne: 'Cancelado'}}\",\"projection\":\"{_id: 0, OrderCode: 1, CustomerID: 1, WarehouseID: 1, Channel: 1, Status: 1, OrderDate: 1, Total: 1}\",\"sort\":\"{OrderDate: -1}\"}",
+  "schedule": "30m"
+}

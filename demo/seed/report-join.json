@@ -1,0 +1,6 @@
+{
+  "source": "join",
+  "sqlDatabase": null,
+  "query": "{\"base\":{\"kind\":\"report\",\"reportId\":__ORDERS__},\"lookup\":{\"kind\":\"query\",\"source\":\"sql\",\"query\":\"SELECT CustomerID, Name AS Cliente, Segment AS Segmento, Country AS Pais FROM dbo.Customer\",\"sqlDatabase\":\"\"},\"keys\":[{\"base\":\"CustomerID\",\"lookup\":\"CustomerID\"}],\"type\":\"left\",\"columns\":[\"Cliente\",\"Segmento\",\"Pais\"],\"baseColumns\":[],\"prefix\":\"\",\"refresh\":true}",
+  "schedule": "off"
+}

@@ -1,0 +1,53 @@
+# PulseDash: front (nginx), API (.NET 10) and the dashboard's own store (SQL Server).
+# Everything: docker compose up -d --build   ·   One service: docker compose up -d --build backend
+name: pulsedash
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${PULSEDASH_PORT:-4300}:80"
+    environment:
+      API_URL: http://backend:3000
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    ports:
+      # Published only on this machine, for Swagger and direct API calls.
+      - "127.0.0.1:${PULSEDASH_API_PORT:-4301}:3000"
+    env_file:
+      - path: ${PULSEDASH_ENV_FILE:-.env}
+        required: false
+    environment:
+      # Store for reports, snapshots and boards: the "store" container unless DASHBOARD_STORE_CONNECTION points elsewhere.
+      DASHBOARD_STORE_CONNECTION: ${DASHBOARD_STORE_CONNECTION:-Server=store,1433;Database=ReportsDashboard;User ID=sa;Password=${STORE_SA_PASSWORD:-};Encrypt=True;TrustServerCertificate=True}
+    depends_on:
+      store:
+        condition: service_healthy
+    volumes:
+      - legacy-data:/data:ro
+      - ./certs:/certs:ro
+      - ./branding:/branding:ro
+
+  # Local SQL Server Express used only as the dashboard's store. Not published outside the compose network.
+  store:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${STORE_SA_PASSWORD:?Definí STORE_SA_PASSWORD en .env (mínimo 8 caracteres, con mayúsculas, minúsculas y números)}
+    volumes:
+      - store-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  store-data:
+  # Snapshots of the earlier Node version (SQLite): imported once if the store is empty. Unused on new installations.
+  legacy-data:

@@ -1,0 +1,6 @@
+{
+  "source": "sql",
+  "sqlDatabase": null,
+  "query": "-- Clientes con su segmento y límite de crédito\nSELECT c.CustomerID, c.Name AS Cliente, c.Segment AS Segmento, c.City AS Ciudad, c.Country AS Pais,\n       c.CreditLimit AS LimiteCredito, c.Active AS Activo\nFROM dbo.Customer AS c\nORDER BY c.Name;",
+  "schedule": "1h"
+}

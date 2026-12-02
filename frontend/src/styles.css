@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap');
+/* Marca blanca: colores por defecto. El servidor reemplaza --brand y --nav con BRAND_COLOR y BRAND_NAV_COLOR; el resto se deriva. */
+:root{
+  --brand:#2563eb;--nav:#1e293b;
+  --brand-dark:color-mix(in srgb,var(--brand) 78%,#000);
+  --brand-soft:color-mix(in srgb,var(--brand) 12%,#fff);
+  --brand-on-nav:color-mix(in srgb,var(--brand) 45%,#fff);
+  --nav-active:color-mix(in srgb,var(--nav) 82%,#fff);
+  --bg:#f6f7f9;--surface:#fff;--surface-alt:#f1f5f9;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --text:#0f172a;--text-2:#334155;--muted:#5f6b7d;--header-bg:#fff;
+  --table-head:#e8edf4;--table-detail:#f8fafc;
+  --tint:100%;--tint-border:100%;--ink:100%;
+  --radius:8px;--radius-sm:6px;
+  --shadow-sm:0 1px 2px rgb(15 23 42 / .05);
+  --shadow:0 1px 3px rgb(15 23 42 / .08),0 1px 2px rgb(15 23 42 / .04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent);
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light}
+html,body{margin:0;min-height:100%;font-family:var(--font);font-optical-sizing:auto;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* Tema oscuro: automático según el sistema, o forzado con data-theme en <html> (selector de la barra superior). */
+:root[data-theme="dark"]{
+  --nav:#0b1220;--bg:#0b1120;--surface:#111827;--surface-alt:#1a2332;--header-bg:#0f172a;
+  --border:#253044;--border-strong:#334155;
+  --text:#e5e7eb;--text-2:#cbd5e1;--muted:#94a3b8;
+  --brand-dark:color-mix(in srgb,var(--brand) 55%,#fff);
+  --brand-soft:color-mix(in srgb,var(--brand) 22%,var(--surface));
+  --table-head:#1e293b;--table-detail:#0d1526;
+  --tint:14%;--tint-border:35%;--ink:55%;
+  --shadow-sm:0 1px 2px rgb(0 0 0 / .4);--shadow:0 1px 3px rgb(0 0 0 / .5),0 1px 2px rgb(0 0 0 / .3);
+  color-scheme:dark}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --nav:#0b1220;--bg:#0b1120;--surface:#111827;--surface-alt:#1a2332;--header-bg:#0f172a;
+    --border:#253044;--border-strong:#334155;
+    --text:#e5e7eb;--text-2:#cbd5e1;--muted:#94a3b8;
+    --brand-dark:color-mix(in srgb,var(--brand) 55%,#fff);
+    --brand-soft:color-mix(in srgb,var(--brand) 22%,var(--surface));
+    --table-head:#1e293b;--table-detail:#0d1526;
+    --tint:14%;--tint-border:35%;--ink:55%;
+    --shadow-sm:0 1px 2px rgb(0 0 0 / .4);--shadow:0 1px 3px rgb(0 0 0 / .5),0 1px 2px rgb(0 0 0 / .3);
+    color-scheme:dark}}
+/* Controles nativos siguen el tema. */
+input,select,textarea{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+input::placeholder,textarea::placeholder{color:var(--muted)}

@@ -1,0 +1,6 @@
+[
+  {"id":"demo-mongo-1","title":"Ventas por estado","operation":"sum","valueField":"Total","filterField":"","filterValue":"","groupField":"Status","minCount":0,"filters":[]},
+  {"id":"demo-mongo-2","title":"Pedidos por canal","operation":"count","valueField":"OrderCode","filterField":"","filterValue":"","groupField":"Channel","minCount":0,"filters":[]},
+  {"id":"demo-mongo-3","title":"Pedidos abiertos","operation":"count","valueField":"OrderCode","filterField":"","filterValue":"","groupField":"","minCount":0,
+   "filters":[{"join":"and","field":"Status","type":"auto","comparison":"eq","value":"Abierto"}]}
+]

@@ -1,0 +1,26 @@
+# Dependencies and builds
+node_modules/
+dist/
+.angular/
+**/bin/
+**/obj/
+*.user
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.log
+/certs/*
+!/certs/.gitkeep
+/branding/*
+!/branding/.gitkeep
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

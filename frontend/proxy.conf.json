@@ -1,0 +1,4 @@
+{
+  "/api": { "target": "http://localhost:4301", "secure": false },
+  "/branding": { "target": "http://localhost:4301", "secure": false }
+}
