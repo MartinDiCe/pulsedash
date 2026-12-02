@@ -1,0 +1,112 @@
+1
+00:00:02,156 --> 00:00:11,005
+Bienvenido a PulseDash: tableros de reportes e indicadores
+sobre SQL Server y MongoDB. Te muestro cómo funciona.
+
+2
+00:00:11,155 --> 00:00:18,065
+Cada solapa es un tablero, que junta
+reportes de distintos orígenes.
+
+3
+00:00:18,215 --> 00:00:29,084
+Cada reporte ejecuta una consulta y guarda el resultado como una
+foto. Acá ves cuándo se tomó, cuántas filas tiene y cuánto tardó.
+
+4
+00:00:29,234 --> 00:00:38,351
+Con Actualizar foto, la consulta se vuelve a ejecutar.
+También se puede programar para que se actualice sola.
+
+5
+00:00:38,501 --> 00:00:46,619
+Los indicadores resumen la foto: cuentan, suman
+o promedian un campo, con filtros y agrupación.
+
+6
+00:00:46,769 --> 00:00:55,232
+Las tablas agrupan como un GROUP BY, con filtros,
+detalle por grupo y exportación a Excel.
+
+7
+00:00:55,382 --> 00:01:00,693
+Desde acá se agrega un indicador nuevo.
+
+8
+00:01:00,843 --> 00:01:08,616
+Refrescar trae las fotos más recientes, y
+Automático lo hace solo cada pocos segundos.
+
+9
+00:01:08,766 --> 00:01:14,791
+Está en cinco idiomas, con tema claro y oscuro.
+
+10
+00:01:14,941 --> 00:01:20,295
+Personalizar activa el modo edición.
+
+11
+00:01:20,445 --> 00:01:28,199
+En modo edición se crean reportes nuevos,
+o se suman reportes que ya existen.
+
+12
+00:01:28,349 --> 00:01:36,432
+Y desde esta barra se renombra el
+tablero o se termina la edición.
+
+13
+00:01:36,582 --> 00:01:48,033
+Ahora veamos cómo se arma un reporte.
+
+14
+00:01:48,183 --> 00:01:56,701
+El editor define qué consulta se ejecuta, cada
+cuánto se actualiza y qué indicadores muestra.
+
+15
+00:01:56,851 --> 00:02:06,321
+Primero, el origen: SQL Server, MongoDB, o una combinación
+de los dos. Siempre con cuentas de solo lectura.
+
+16
+00:02:06,471 --> 00:02:13,341
+Después, la consulta. En MongoDB
+se escribe igual que en Compass.
+
+17
+00:02:13,491 --> 00:02:20,479
+Se prueba antes de guardar, y
+las filas aparecen al instante.
+
+18
+00:02:20,629 --> 00:02:28,723
+La foto se puede actualizar sola, cada
+algunos minutos o con una expresión cron.
+
+19
+00:02:28,873 --> 00:02:34,457
+Y abajo se configuran los indicadores.
+
+20
+00:02:34,607 --> 00:02:39,351
+Al guardar, el tablero se actualiza.
+
+21
+00:02:39,501 --> 00:02:49,367
+Armemos uno: ventas por canal. Elegimos
+sumar el total, agrupado por canal.
+
+22
+00:02:49,517 --> 00:03:00,590
+La vista previa muestra el resultado
+en vivo, antes de guardar.
+
+23
+00:03:00,740 --> 00:03:06,715
+Guardamos, y el indicador ya aparece en el tablero.
+
+24
+00:03:06,865 --> 00:03:15,672
+PulseDash es libre y de código abierto. Lo encontrás
+en GitHub, en MartinDiCe, barra pulsedash.

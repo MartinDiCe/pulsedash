@@ -6,7 +6,7 @@ PulseDash convierte consultas de solo lectura (T-SQL, búsquedas y agregaciones 
 
 ![Armado de un indicador en PulseDash](docs/pulsedash-indicador.gif)
 
-▶ **[Ver el recorrido completo en video (2 min)](docs/pulsedash-demo.mp4)**: guía del tablero, editor de reportes, armado de un indicador y el resultado en el tablero.
+▶ **[Ver el recorrido completo en video (3 min, con subtítulos)](docs/pulsedash-demo.mp4)**: guía del tablero, editor de reportes, armado de un indicador y el resultado en el tablero.
 
 ## ¿Para qué sirve?
 

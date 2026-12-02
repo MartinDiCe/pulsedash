@@ -27,3 +27,8 @@ Thumbs.db
 docs/raw/
 docs/node_modules/
 docs/package*.json
+docs/timeline.json
+docs/subtitles.srt
+docs/music.wav
+docs/music/
+docs/fonts/
